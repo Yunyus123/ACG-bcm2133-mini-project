@@ -12,7 +12,7 @@
 var F1_DEG = Math.PI / 180;
 
 // World position on the funfair base plate
-var F1_X = 0, F1_Y = 0.2, F1_Z = -4.5;
+var F1_X = -6.0, F1_Y = 0.2, F1_Z = -6.0;
 
 // Ferris wheel dimensions (local, measured from the ground point)
 var F1_HUB = 4.85;      // hub height

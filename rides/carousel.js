@@ -17,7 +17,8 @@ var P3_SLOT = (typeof CAROUSEL_SLOT !== "undefined") ? CAROUSEL_SLOT : 3;
 var P3_DEG = Math.PI / 180;
 
 // World position of the carousel on the base plate (front-right corner)
-var P3_X = 7.7, P3_Y = 0.2, P3_Z = 7.5;
+var P3_X = 6.0, P3_Y = 0.2, P3_Z = 6.0;
+
 
 // The 4 support poles / horses are 45 deg apart on a circle of radius 1.3
 var P3_R = 1.3;

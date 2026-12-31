@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Funfair Scene</title>
+    <title>Funfair Park - WebGL Mini Project</title>
     <script src="gl-matrix-min.js"></script>
     <script>var CAROUSEL_SLOT = 2;</script>
     <script src="rides/ferris.js"></script>
@@ -35,16 +35,22 @@
         ];
 
         var plateBuffers = null;
+        var glContext = null;
+        var sharedProgramInfo = null;
+        var environmentBuffers = {};
 
         function main() {
             canvas = document.querySelector("#glCanvas");
-            const gl = canvas.getContext("webgl");
+            if (!canvas) return;
+            const gl = glContext || canvas.getContext("webgl");
 
             if (gl === null) {
                 alert("Unable to initialize WebGL. Your browser or machine may not support it.");
                 return;
             }
 
+            let programInfo;
+            if (!sharedProgramInfo) {
             // Vertex shader program
             const vsSource = `
                 attribute vec4 aVertexPosition;
@@ -83,9 +89,9 @@
                 }
             `;
 
-            const shaderProgram = initShaderProgram(gl, vsSource, fsSource);
+                const shaderProgram = initShaderProgram(gl, vsSource, fsSource);
 
-            const programInfo = {
+                programInfo = {
                 program: shaderProgram,
                 attribLocations: {
                     vertexPosition: gl.getAttribLocation(shaderProgram, 'aVertexPosition'),
@@ -98,6 +104,12 @@
                     normalMatrix: gl.getUniformLocation(shaderProgram, 'uNormalMatrix'),
                 }
             };
+
+                sharedProgramInfo = programInfo;
+                glContext = gl;
+            } else {
+                programInfo = sharedProgramInfo;
+            }
 
             // cube corner coordinates (-1..1 on each axis)
             const positionsBox = [
@@ -115,7 +127,7 @@
                 -1.0, -1.0, -1.0, -1.0, -1.0,  1.0, -1.0,  1.0,  1.0, -1.0,  1.0, -1.0,
             ];
 
-            gl.clearColor(0.0, 0.0, 0.0, 1.0);
+            gl.clearColor(0.10, 0.20, 0.16, 1.0);
             gl.clearDepth(1.0);
             gl.enable(gl.DEPTH_TEST);
             gl.depthFunc(gl.LEQUAL);
@@ -136,7 +148,7 @@
 
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-            // DRAW BASE PLATE (20 x 20)
+            // DRAW BASE PLATE (22 x 22)
             // ###################################################### //
             if (plateBuffers === null) {
                 plateBuffers = initBuffers(gl, positionsBox, greyColors);
@@ -146,25 +158,78 @@
             mat4.rotateX(plateMatrix, plateMatrix, rotateX);
             mat4.rotateY(plateMatrix, plateMatrix, rotateY);
             mat4.rotateZ(plateMatrix, plateMatrix, rotateZ);
-            mat4.scale(plateMatrix, plateMatrix, [10, 0.1, 10]);
+            mat4.scale(plateMatrix, plateMatrix, [11, 0.1, 11]);
             drawScene(gl, programInfo, plateBuffers, plateMatrix, projectionMatrix);
             gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
 
-            // DRAW FERRIS WHEEL (rides/ferris.js)
+            // PARK ENVIRONMENT: paths, central plaza, entrance and decorations.
+            // Every environmental item is also built from indexed cubes.
+            drawParkEnvironment(gl, programInfo, projectionMatrix, positionsBox);
+
+            // DRAW FERRIS WHEEL (rides/ferriswheel1-ferris.js)
             // ###################################################### //
             drawFerris(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, positionsBox);
 
-            // DRAW CAROUSEL (rides/carousel.js)
+            // DRAW CAROUSEL (rides/ferriswheel1-carousel.js)
             // ###################################################### //
             drawCarousel(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, positionsBox);
 
-            // DRAW PIRATE SHIP (rides/ship.js)
+            // DRAW PIRATE SHIP (rides/ferriswheel1-ship.js)
             // ###################################################### //
             drawShip(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, positionsBox);
 
-            // DRAW TEACUPS (rides/teacups.js)
+            // DRAW TEACUPS (rides/ferriswheel1-teacups.js)
             // ###################################################### //
             drawTeacups(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, positionsBox);
+        }
+
+        // Build and cache cube buffers by colour so redraws reuse GPU resources.
+        function getEnvironmentBuffer(gl, positions, key, rgba) {
+            if (!environmentBuffers[key]) {
+                var faces = [];
+                for (var i = 0; i < 6; i++) faces.push(rgba);
+                environmentBuffers[key] = initBuffers(gl, positions, faces);
+            }
+            return environmentBuffers[key];
+        }
+
+        function drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, key, rgba, x, y, z, sx, sy, sz) {
+            var buffers = getEnvironmentBuffer(gl, positions, key, rgba);
+            var model = mat4.create();
+            mat4.rotateX(model, model, rotateX);
+            mat4.rotateY(model, model, rotateY);
+            mat4.rotateZ(model, model, rotateZ);
+            mat4.translate(model, model, [x, y, z]);
+            mat4.scale(model, model, [sx, sy, sz]);
+            drawScene(gl, programInfo, buffers, model, projectionMatrix);
+            gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+        }
+
+        function drawParkEnvironment(gl, programInfo, projectionMatrix, positions) {
+            // Two broad paved paths meet at an open central plaza.
+            drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "path", [0.48,0.50,0.48,1], 0, 0.13, 0, 0.85, 0.035, 10.8);
+            drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "path", [0.48,0.50,0.48,1], 0, 0.14, 0, 10.8, 0.035, 0.85);
+            drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "plaza", [0.66,0.62,0.53,1], 0, 0.18, 0, 2.15, 0.04, 2.15);
+
+            // Coloured entrance strip at the front edge.
+            drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "entrance", [0.90,0.66,0.18,1], 0, 0.16, 10.35, 3.0, 0.045, 0.42);
+            // Low flower beds around the outer edges (four green beds + flower tops).
+            var beds = [[-9.4,-9.4],[9.4,-9.4],[-9.4,9.4],[9.4,9.4]];
+            for (var i=0; i<beds.length; i++) {
+                drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "flowerbed", [0.12,0.34,0.18,1], beds[i][0], 0.22, beds[i][1], 0.75, 0.12, 0.75);
+                drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "flowers", [0.92,0.35,0.55,1], beds[i][0], 0.38, beds[i][1], 0.22, 0.08, 0.22);
+            }
+
+            // Four simple lamp posts beside the main paths.
+            var lamps = [[-1.5,-8.8],[1.5,-8.8],[-1.5,8.8],[1.5,8.8]];
+            for (var j=0; j<lamps.length; j++) {
+                drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "lampPole", [0.12,0.14,0.17,1], lamps[j][0], 0.85, lamps[j][1], 0.10, 0.75, 0.10);
+                drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "lampHead", [1.0,0.82,0.35,1], lamps[j][0], 1.65, lamps[j][1], 0.25, 0.18, 0.25);
+            }
+
+            // Small signboard at the entrance.
+            drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "signPost", [0.25,0.16,0.10,1], 0, 0.75, 9.25, 0.12, 0.70, 0.12);
+            drawEnvironmentCube(gl, programInfo, projectionMatrix, positions, "signBoard", [0.12,0.28,0.38,1], 0, 1.45, 9.25, 1.35, 0.42, 0.12);
         }
 
         // ########################################### //
@@ -408,9 +473,9 @@
 
 <body style="font-family: Arial, Helvetica, sans-serif; text-align: center; font-size: 0.9em;">
     <div style="padding: 10px 0px 5px 0px;">
-        <div style="padding-bottom:7px;">Drag mouse inside canvas to rotate ALL rides on x-axis and y-axis</div>
+        <div style="padding-bottom:7px;">Drag inside the canvas to rotate the complete park on the X and Y axes</div>
         <input type="button" id="resetBtn" value="Reset rotation" onclick="resetRotation()">
-        <br><div class="sceneLabel">Funfair scene: Ferris wheel, Carousel, Pirate ship and Teacups</div>
+        <br><div class="sceneLabel">Funfair Park: Ferris Wheel, Pirate Ship, Teacups and Carousel</div>
     </div>
     <canvas id="glCanvas" width="640" height="480"></canvas>
     <table width="640" cellpadding="0" cellspacing="5" border="0" align="center">
@@ -438,68 +503,68 @@
             <!-- RIDE 1: FERRIS WHEEL -->
             <td align="center" width="25%">
                 <div class="objLabel">1. Ferris Wheel</div><br>
-                <input type="button" id="stopParent1" value="Stop Parent 1" onclick="stopParent1()" style="margin-bottom: 5px;">
+                <input type="button" id="stopParent1" value="Stop Ferris Wheel" onclick="stopParent1()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sP1Label">1</span> ]
                 <br><input oninput="speedParent1()" id="speedParent1" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
-                <input type="button" id="stopChild1" value="Stop Child 1" onclick="stopChild1()" style="margin-bottom: 5px;">
+                <input type="button" id="stopChild1" value="Stop Cabins" onclick="stopChild1()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sC1Label">1</span> ]
                 <br><input oninput="speedChild1()" id="speedChild1" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
                 RGB[A: <span id="aP1Label">1.0</span>]&nbsp;
-                <input type="button" id="colorParent1" value="Parent 1" onclick="colorParent1()" style="margin-bottom: 5px;">
-                <input type="button" id="colorChild1" value="Child 1" onclick="colorChild1()" style="margin-bottom: 5px;">
+                <input type="button" id="colorParent1" value="Ferris Parent" onclick="colorParent1()" style="margin-bottom: 5px;">
+                <input type="button" id="colorChild1" value="Cabins" onclick="colorChild1()" style="margin-bottom: 5px;">
                 <br><input oninput="alphaParent1()" id="alphaParent1" type="range" min="0" max="10" value="10" style="width: 80%">
             </td>
 
             <!-- RIDE 2: CAROUSEL (CD21014 AHMAD LUTFIL HADI) -->
             <td align="center" width="25%">
                 <div class="objLabel">2. Carousel</div><br>
-                <input type="button" id="stopParent2" value="Stop Parent 2" onclick="stopParent2()" style="margin-bottom: 5px;">
+                <input type="button" id="stopParent2" value="Stop Carousel" onclick="stopParent2()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sP2Label">1</span> ]
                 <br><input oninput="speedParent2()" id="speedParent2" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
-                <input type="button" id="stopChild2" value="Stop Child 2" onclick="stopChild2()" style="margin-bottom: 5px;">
+                <input type="button" id="stopChild2" value="Stop Horses" onclick="stopChild2()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sC2Label">1</span> ]
                 <br><input oninput="speedChild2()" id="speedChild2" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
                 RGB[A: <span id="aP2Label">1.0</span>]&nbsp;
-                <input type="button" id="colorParent2" value="Parent 2" onclick="colorParent2()" style="margin-bottom: 5px;">
-                <input type="button" id="colorChild2" value="Child 2" onclick="colorChild2()" style="margin-bottom: 5px;">
+                <input type="button" id="colorParent2" value="Carousel Parent" onclick="colorParent2()" style="margin-bottom: 5px;">
+                <input type="button" id="colorChild2" value="Horses" onclick="colorChild2()" style="margin-bottom: 5px;">
                 <br><input oninput="alphaParent2()" id="alphaParent2" type="range" min="0" max="10" value="10" style="width: 80%">
             </td>
 
             <!-- RIDE 3: PIRATE SHIP -->
             <td align="center" width="25%">
                 <div class="objLabel">3. Pirate Ship</div><br>
-                <input type="button" id="stopParent3" value="Stop Parent 3" onclick="stopParent3()" style="margin-bottom: 5px;">
+                <input type="button" id="stopParent3" value="Stop Pirate Ship" onclick="stopParent3()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sP3Label">1</span> ]
                 <br><input oninput="speedParent3()" id="speedParent3" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
-                <input type="button" id="stopChild3" value="Stop Child 3" onclick="stopChild3()" style="margin-bottom: 5px;">
+                <input type="button" id="stopChild3" value="Stop Flag" onclick="stopChild3()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sC3Label">1</span> ]
                 <br><input oninput="speedChild3()" id="speedChild3" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
                 RGB[A: <span id="aP3Label">1.0</span>]&nbsp;
-                <input type="button" id="colorParent3" value="Parent 3" onclick="colorParent3()" style="margin-bottom: 5px;">
-                <input type="button" id="colorChild3" value="Child 3" onclick="colorChild3()" style="margin-bottom: 5px;">
+                <input type="button" id="colorParent3" value="Ship Parent" onclick="colorParent3()" style="margin-bottom: 5px;">
+                <input type="button" id="colorChild3" value="Flag" onclick="colorChild3()" style="margin-bottom: 5px;">
                 <br><input oninput="alphaParent3()" id="alphaParent3" type="range" min="0" max="10" value="10" style="width: 80%">
             </td>
 
             <!-- RIDE 4: TEACUPS -->
             <td align="center" width="25%">
                 <div class="objLabel">4. Teacups</div><br>
-                <input type="button" id="stopParent4" value="Stop Parent 4" onclick="stopParent4()" style="margin-bottom: 5px;">
+                <input type="button" id="stopParent4" value="Stop Teacups" onclick="stopParent4()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sP4Label">1</span> ]
                 <br><input oninput="speedParent4()" id="speedParent4" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
-                <input type="button" id="stopChild4" value="Stop Child 4" onclick="stopChild4()" style="margin-bottom: 5px;">
+                <input type="button" id="stopChild4" value="Stop Cups" onclick="stopChild4()" style="margin-bottom: 5px;">
                 &nbsp;[ <span id="sC4Label">1</span> ]
                 <br><input oninput="speedChild4()" id="speedChild4" type="range" min="1" max="10" value="1" style="width: 80%">
                 <hr width="80%">
                 RGB[A: <span id="aP4Label">1.0</span>]&nbsp;
-                <input type="button" id="colorParent4" value="Parent 4" onclick="colorParent4()" style="margin-bottom: 5px;">
-                <input type="button" id="colorChild4" value="Child 4" onclick="colorChild4()" style="margin-bottom: 5px;">
+                <input type="button" id="colorParent4" value="Teacups Parent" onclick="colorParent4()" style="margin-bottom: 5px;">
+                <input type="button" id="colorChild4" value="Cups" onclick="colorChild4()" style="margin-bottom: 5px;">
                 <br><input oninput="alphaParent4()" id="alphaParent4" type="range" min="0" max="10" value="10" style="width: 80%">
             </td>
         </tr>

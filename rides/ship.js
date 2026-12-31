@@ -14,7 +14,7 @@
 var S3_DEG = Math.PI / 180;
 
 // World position on the funfair base plate (left side)
-var S3_X = -6.2, S3_Y = 0.2, S3_Z = 1.5;
+var S3_X = 6.0, S3_Y = 0.2, S3_Z = -6.0;
 
 // Dimensions (local, measured from the ground point under the gantry)
 var S3_LEG_X = 3.5;     // legs stand this far left / right

@@ -11,8 +11,8 @@
 
 var T4_DEG = Math.PI / 180;
 
-// World position on the funfair base plate (front-left corner)
-var T4_X = -5.3, T4_Y = 0.2, T4_Z = 6.0;
+// Front-left corner of the funfair base plate
+var T4_X = -6.0, T4_Y = 0.2, T4_Z = 6.0;
 
 // 4 cups sit 45 deg off the axes on a circle of radius 1.8
 var T4_R = 1.8;
