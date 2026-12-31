@@ -1,238 +1,452 @@
-// ########################################### //
-// rides/teacups.js
-// Ride 4: Teacups
-//
-// Parent 4 : turntable (2 platforms, centre column, cap, 2 entrance steps) -> 6 cubes
-//            -> the turntable spins around its own vertical (Y) axis
-// Child 4  : 4 teacups (saucer, cup body, handle, lid)                     -> 16 cubes
-//            -> inherit the parent spin, then spin on their own axes
-// Total    : 22 cubes (matches the group plan)
-// ########################################### //
 
-var T4_DEG = Math.PI / 180;
+ // ==========================================
+ // TEACUPS RIDE
+ // ==========================================
 
-// Front-left corner of the funfair base plate
-var T4_X = -6.0, T4_Y = 0.2, T4_Z = 6.0;
+var TEACUP_X = -6.0, TEACUP_Y = 0.2, TEACUP_Z = 5.0;
+var TEACUP_RADIUS = 1.8;
+var DEGREE = Math.PI / 180;
 
-// 4 cups sit 45 deg off the axes on a circle of radius 1.8
-var T4_R = 1.8;
-var T4_SPOTS = [
-    { x:  T4_R * Math.SQRT1_2, z:  T4_R * Math.SQRT1_2, angle: -45  },
-    { x: -T4_R * Math.SQRT1_2, z:  T4_R * Math.SQRT1_2, angle: -135 },
-    { x: -T4_R * Math.SQRT1_2, z: -T4_R * Math.SQRT1_2, angle:  135 },
-    { x:  T4_R * Math.SQRT1_2, z: -T4_R * Math.SQRT1_2, angle:  45  }
+var TEACUP_POSITIONS = [
+    { x: 1.27, z: 1.27, angle: -45 },
+    { x: -1.27, z: 1.27, angle: -135 },
+    { x: -1.27, z: -1.27, angle: 135 },
+    { x: 1.27, z: -1.27, angle: 45 }
 ];
 
-function t4FaceColors(r, g, b, a) {
-    var c = [];
-    for (var i = 0; i < 6; ++i) { c.push([r, g, b, a]); }
-    return c;
+// ==========================================
+// COLOURS
+// ==========================================
+
+function createFaceColors(r, g, b, a) {
+    var colors = [];
+
+    for (var i = 0; i < 6; i++) {
+        colors.push([r, g, b, a]);
+    }
+
+    return colors;
 }
 
-// ########################################### //
-// PARENT 4 (turntable) TRANSFORMATION & COLOR functions
-// ########################################### //
+// ==========================================
+// PARENT ANIMATION AND CONTROLS
+// ==========================================
 
-var t4TurnBool = true, t4TurnMove = 0, t4TurnSpeed = 1;
-var t4Timer = setInterval(function(){ animateTurnMoveLoop() }, 10);
+var platformRotation = 0;
+var platformSpeed = 1;
+var platformRunning = true;
+
+var platformTimer = setInterval(animatePlatform, 10);
 
 function stopParent4() {
-    if (t4TurnBool == true) { t4TurnBool = false; }
-    else { t4TurnBool = true; }
-
-    if (t4TurnBool == true) {
-        t4Timer = setInterval(function(){ animateTurnMoveLoop() }, 10);
-        document.getElementById("stopParent4").value = "Stop Parent 4";
+    if (platformRunning) {
+        platformRunning = false;
+        clearInterval(platformTimer);
+        document.getElementById("stopParent4").value = "Start Teacups PLatform";
     } else {
-        clearInterval(t4Timer);
-        document.getElementById("stopParent4").value = "Start Parent 4";
+        platformRunning = true;
+        platformTimer = setInterval(animatePlatform, 10);
+        document.getElementById("stopParent4").value = "Stop Teacups Platform";
     }
 }
 
-function animateTurnMoveLoop() {
-    t4TurnMove = t4TurnMove + (t4TurnSpeed * 0.012);
-    if (t4TurnMove > Math.PI * 2) { t4TurnMove = t4TurnMove - (Math.PI * 2); }
+function animatePlatform() {
+    platformRotation += platformSpeed * 0.012;
+
+    if (platformRotation >= Math.PI * 2) {
+        platformRotation -= Math.PI * 2;
+    }
+
     main();
 }
 
 function speedParent4() {
-    t4TurnSpeed = document.getElementById("speedParent4").value;
-    document.getElementById("sP4Label").innerHTML = t4TurnSpeed;
+    platformSpeed = document.getElementById("speedParent4").value;
+    document.getElementById("sP4Label").innerHTML = platformSpeed;
 }
 
-var t4ParentTeal = true, t4ParentAlpha = 1.0;
+var platformTeal = true;
+var platformAlpha = 1.0;
 
-function t4ParentColors() { // teal <-> orange, with alpha from the slider
-    var rgb = t4ParentTeal ? [0.05, 0.65, 0.65] : [1, 0.5, 0.05];
-    return t4FaceColors(rgb[0], rgb[1], rgb[2], t4ParentAlpha);
+function getPlatformColors() {
+    var r, g, b;
+
+    if (platformTeal) {
+        r = 0.05; g = 0.65; b = 0.65;
+    } else {
+        r = 1.0; g = 0.5; b = 0.05;
+    }
+
+    return createFaceColors(r, g, b, platformAlpha);
 }
 
 function colorParent4() {
-    t4ParentTeal = !t4ParentTeal;
+    platformTeal = !platformTeal;
     alphaParent4();
 }
 
 function alphaParent4() {
-    t4ParentAlpha = document.getElementById("alphaParent4").value / 10;
-    document.getElementById("aP4Label").innerHTML = parseFloat(t4ParentAlpha).toFixed(1);
+    platformAlpha = document.getElementById("alphaParent4").value / 10;
+    document.getElementById("aP4Label").innerHTML = platformAlpha.toFixed(1);
     main();
 }
 
-// ########################################### //
-// CHILD 4 (teacups) TRANSFORMATION & COLOR functions
-// ########################################### //
+// ==========================================
+// CHILD ANIMATION AND CONTROLS
+// ==========================================
 
-var t4CupBool = true, t4CupMove = 0, t4CupSpeed = 1;
-var t4Timer2 = setInterval(function(){ animateCupMoveLoop() }, 10);
+var cupRotation = 0;
+var cupSpeed = 1;
+var cupRunning = true;
+
+var cupTimer = setInterval(animateCups, 10);
 
 function stopChild4() {
-    if (t4CupBool == true) { t4CupBool = false; }
-    else { t4CupBool = true; }
-
-    if (t4CupBool == true) {
-        t4Timer2 = setInterval(function(){ animateCupMoveLoop() }, 10);
-        document.getElementById("stopChild4").value = "Stop Child 4";
+    if (cupRunning) {
+        cupRunning = false;
+        clearInterval(cupTimer);
+        document.getElementById("stopChild4").value = "Start Teacups";
     } else {
-        clearInterval(t4Timer2);
-        document.getElementById("stopChild4").value = "Start Child 4";
+        cupRunning = true;
+        cupTimer = setInterval(animateCups, 10);
+        document.getElementById("stopChild4").value = "Stop Teacups";
     }
 }
 
-function animateCupMoveLoop() {
-    t4CupMove = t4CupMove + (t4CupSpeed * 0.05);
-    if (t4CupMove > Math.PI * 2) { t4CupMove = t4CupMove - (Math.PI * 2); }
+function animateCups() {
+    cupRotation += cupSpeed * 0.05;
+
+    if (cupRotation >= Math.PI * 2) {
+        cupRotation -= Math.PI * 2;
+    }
+
     main();
 }
 
 function speedChild4() {
-    t4CupSpeed = document.getElementById("speedChild4").value;
-    document.getElementById("sC4Label").innerHTML = t4CupSpeed;
+    cupSpeed = document.getElementById("speedChild4").value;
+    document.getElementById("sC4Label").innerHTML = cupSpeed;
 }
 
-var t4ChildPink = true;
+var cupsPink = true;
 
-function t4ChildColors() { // pink <-> lime
-    var rgb = t4ChildPink ? [1, 0.4, 0.6] : [0.55, 0.9, 0.2];
-    return t4FaceColors(rgb[0], rgb[1], rgb[2], 1.0);
+function getCupColors() {
+    if (cupsPink) {
+        return createFaceColors(1.0, 0.4, 0.6, 1.0);
+    }
+
+    return createFaceColors(0.55, 0.9, 0.2, 1.0);
 }
 
 function colorChild4() {
-    t4ChildPink = !t4ChildPink;
+    cupsPink = !cupsPink;
     main();
 }
 
-// ########################################### //
-// TEACUPS DRAWING
-// ########################################### //
+// ==========================================
+// CUBE DRAWING
+// ==========================================
 
-var t4Buffers = { parent: null, child: null };
+var cubeBuffers = {
+    parent: null,
+    child: null
+};
 
-function t4GetBuffers(gl, cubePositions, slot, key, colors) {
-    var entry = t4Buffers[slot];
-    if (entry && entry.gl === gl && entry.key === key) {
-        return entry.buffers;
+function getCubeBuffers(gl, cubePositions, type, colorKey, colors) {
+    var old = cubeBuffers[type];
+
+    if (old != null && old.gl == gl && old.key == colorKey) {
+        return old.buffers;
     }
-    if (entry && entry.gl === gl) {
-        gl.deleteBuffer(entry.buffers.position);
-        gl.deleteBuffer(entry.buffers.normal);
-        gl.deleteBuffer(entry.buffers.color);
-        gl.deleteBuffer(entry.buffers.indices);
+
+    if (old != null && old.gl == gl) {
+        gl.deleteBuffer(old.buffers.position);
+        gl.deleteBuffer(old.buffers.normal);
+        gl.deleteBuffer(old.buffers.color);
+        gl.deleteBuffer(old.buffers.indices);
     }
+
     var buffers = initBuffers(gl, cubePositions, colors);
-    t4Buffers[slot] = { gl: gl, key: key, buffers: buffers };
+
+    cubeBuffers[type] = {
+        gl: gl,
+        key: colorKey,
+        buffers: buffers
+    };
+
     return buffers;
 }
 
-function t4DrawBox(gl, programInfo, buffers, matrix, projectionMatrix) {
+function drawBox(gl, programInfo, buffers, matrix, projectionMatrix) {
     drawScene(gl, programInfo, buffers, matrix, projectionMatrix);
     gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
 }
 
-function drawTeacups(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, cubePositions) {
-    // Fixed world placement. The lower deck and entrance steps remain stationary.
+// Draw a cube using a parent matrix, position and size
+function drawPart(gl, programInfo, buffers, parentMatrix,
+    position, size, projectionMatrix) {
+
+    var matrix = mat4.clone(parentMatrix);
+
+    mat4.translate(matrix, matrix, position);
+    mat4.scale(matrix, matrix, size);
+
+    drawBox(gl, programInfo, buffers, matrix, projectionMatrix);
+}
+
+// ==========================================
+// OCTAGON PLATFORM
+// ==========================================
+
+var octagonBuffers = null;
+var octagonGL = null;
+var octagonColor = "";
+
+function createOctagon(gl, colors) {
+    var positions = [];
+    var normals = [];
+    var colorValues = [];
+    var indices = [];
+
+    var radius = 2.6;
+    var height = 0.06;
+
+    // Add one triangle to the octagon
+    function addTriangle(a, b, c, normal) {
+        var points = [a, b, c];
+
+        for (var i = 0; i < 3; i++) {
+            positions.push(points[i][0], points[i][1], points[i][2]);
+            normals.push(normal[0], normal[1], normal[2]);
+
+            colorValues.push(
+                colors[0][0], colors[0][1],
+                colors[0][2], colors[0][3]
+            );
+
+            indices.push(indices.length);
+        }
+    }
+
+    var top = [];
+    var bottom = [];
+
+    // Calculate the eight corners
+    for (var i = 0; i < 8; i++) {
+        var angle = Math.PI / 8 + i * Math.PI / 4;
+
+        var x = Math.cos(angle) * radius;
+        var z = Math.sin(angle) * radius;
+
+        top.push([x, height, z]);
+        bottom.push([x, -height, z]);
+    }
+
+    // Build the top, bottom and sides
+    for (var j = 0; j < 8; j++) {
+        var next = (j + 1) % 8;
+        var angle = Math.PI / 8 + (j + 0.5) * Math.PI / 4;
+
+        var sideNormal = [
+            Math.cos(angle), 0, Math.sin(angle)
+        ];
+
+        addTriangle([0, height, 0], top[j], top[next], [0, 1, 0]);
+        addTriangle([0, -height, 0], bottom[next], bottom[j], [0, -1, 0]);
+
+        addTriangle(bottom[j], bottom[next], top[next], sideNormal);
+        addTriangle(bottom[j], top[next], top[j], sideNormal);
+    }
+
+    // Upload the vertex data to WebGL
+    function makeBuffer(data) {
+        var buffer = gl.createBuffer();
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+
+        return buffer;
+    }
+
+    octagonBuffers = {
+        position: makeBuffer(positions),
+        normal: makeBuffer(normals),
+        color: makeBuffer(colorValues)
+    };
+
+    octagonBuffers.indices = gl.createBuffer();
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, octagonBuffers.indices);
+    gl.bufferData(
+        gl.ELEMENT_ARRAY_BUFFER,
+        new Uint16Array(indices),
+        gl.STATIC_DRAW
+    );
+
+    octagonBuffers.indexCount = indices.length;
+    octagonGL = gl;
+    octagonColor = "";
+
+    updateOctagonColor(gl, colors);
+
+    return octagonBuffers;
+}
+
+// Change the octagon colour
+function updateOctagonColor(gl, colors) {
+    var newColor =
+        colors[0][0] + "|" + colors[0][1] + "|" +
+        colors[0][2] + "|" + colors[0][3];
+
+    if (octagonColor == newColor) {
+        return;
+    }
+
+    var colorValues = [];
+
+    for (var i = 0; i < octagonBuffers.indexCount; i++) {
+        colorValues.push(
+            colors[0][0], colors[0][1],
+            colors[0][2], colors[0][3]
+        );
+    }
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, octagonBuffers.color);
+    gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array(colorValues),
+        gl.STATIC_DRAW
+    );
+
+    octagonColor = newColor;
+}
+
+function drawOctagon(gl, programInfo, parentMatrix, projectionMatrix) {
+    var matrix = mat4.clone(parentMatrix);
+
+    mat4.translate(matrix, matrix, [0, 0.30, 0]);
+
+    drawScene(gl, programInfo, octagonBuffers, matrix, projectionMatrix);
+
+    gl.drawElements(
+        gl.TRIANGLES,
+        octagonBuffers.indexCount,
+        gl.UNSIGNED_SHORT,
+        0
+    );
+}
+
+// ==========================================
+// MAIN TEACUPS DRAWING FUNCTION
+// ==========================================
+
+function drawTeacups(gl, programInfo, projectionMatrix,
+    rotateX, rotateY, rotateZ, cubePositions) {
+
+    // Root matrix: position of the whole ride
     var modelViewMatrix = mat4.create();
+
     mat4.rotateX(modelViewMatrix, modelViewMatrix, rotateX);
     mat4.rotateY(modelViewMatrix, modelViewMatrix, rotateY);
     mat4.rotateZ(modelViewMatrix, modelViewMatrix, rotateZ);
-    mat4.translate(modelViewMatrix, modelViewMatrix, [T4_X, T4_Y, T4_Z]);
 
-    // The upper turntable, centre column and cups rotate as one parent assembly.
-    // Clone the root matrix, just like the lecturer clones modelViewMatrix for a child.
-    var teacupMatrix = mat4.clone(modelViewMatrix);
-    mat4.rotateY(teacupMatrix, teacupMatrix, t4TurnMove);
+    mat4.translate(
+        modelViewMatrix,
+        modelViewMatrix,
+        [TEACUP_X, TEACUP_Y, TEACUP_Z]
+    );
 
-    var parentKey = (t4ParentTeal ? "teal" : "orange") + "|" + t4ParentAlpha;
-    var parentBuffers = t4GetBuffers(gl, cubePositions, "parent", parentKey, t4ParentColors());
-    var m;
+    // Parent matrix: rotating platform
+    var platformMatrix = mat4.clone(modelViewMatrix);
 
-    // ---------------- PARENT 4: spinning turntable ----------------
-    // FIXED platform: stays still while the upper turntable rotates above it.
-    m = mat4.clone(modelViewMatrix);
-    mat4.translate(m, m, [0, 0.1, 0]);
-    mat4.scale(m, m, [3.0, 0.1, 3.0]);
-    t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
+    mat4.rotateY(
+        platformMatrix,
+        platformMatrix,
+        platformRotation
+    );
 
-    // MOVING platform: this upper deck rotates independently above the fixed deck.
-    m = mat4.clone(teacupMatrix);
-    mat4.translate(m, m, [0, 0.30, 0]);
-    mat4.scale(m, m, [2.6, 0.06, 2.6]);
-    t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
+    // Get cube buffers
+    var parentBuffers = getCubeBuffers(
+        gl, cubePositions, "parent",
+        platformTeal + "|" + platformAlpha,
+        getPlatformColors()
+    );
+
+    var childBuffers = getCubeBuffers(
+        gl, cubePositions, "child",
+        cupsPink,
+        getCupColors()
+    );
+
+    // Create octagon once
+    if (octagonBuffers == null || octagonGL != gl) {
+        createOctagon(gl, getPlatformColors());
+    } else {
+        updateOctagonColor(gl, getPlatformColors());
+    }
+
+    // ======================================
+    // PARENT OBJECTS
+    // ======================================
+
+    // Fixed square platform
+    drawPart(gl, programInfo, parentBuffers, modelViewMatrix,
+        [0, 0.1, 0], [3, 0.1, 3], projectionMatrix);
+
+    // Moving octagonal platform
+    drawOctagon(gl, programInfo, platformMatrix, projectionMatrix);
 
     // Centre column
-    m = mat4.clone(teacupMatrix);
-    mat4.translate(m, m, [0, 1.05, 0]);
-    mat4.scale(m, m, [0.28, 0.75, 0.28]);
-    t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
+    drawPart(gl, programInfo, parentBuffers, platformMatrix,
+        [0, 1.05, 0], [0.28, 0.75, 0.28], projectionMatrix);
 
     // Column cap
-    m = mat4.clone(teacupMatrix);
-    mat4.translate(m, m, [0, 1.86, 0]);
-    mat4.scale(m, m, [0.55, 0.12, 0.55]);
-    t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
+    drawPart(gl, programInfo, parentBuffers, platformMatrix,
+        [0, 1.86, 0], [0.55, 0.12, 0.55], projectionMatrix);
 
-    // Entrances steps at the front of the platform
-    m = mat4.clone(modelViewMatrix);
-    mat4.translate(m, m, [0, 0.13, 3.35]);
-    mat4.scale(m, m, [0.8, 0.13, 0.2]);
-    t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
+    // Entrance steps (remain fixed)
+    drawPart(gl, programInfo, parentBuffers, modelViewMatrix,
+        [0, 0.13, 3.35], [0.8, 0.13, 0.2], projectionMatrix);
 
-    m = mat4.clone(modelViewMatrix);
-    mat4.translate(m, m, [0, 0.06, 3.68]);
-    mat4.scale(m, m, [0.9, 0.06, 0.16]);
-    t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
+    drawPart(gl, programInfo, parentBuffers, modelViewMatrix,
+        [0, 0.06, 3.68], [0.9, 0.06, 0.16], projectionMatrix);
 
-    // ---------------- CHILD 4: cups orbiting + spinning on their own axes ----------------
-    var childKey = t4ChildPink ? "pink" : "lime";
-    var childBuffers = t4GetBuffers(gl, cubePositions, "child", childKey, t4ChildColors());
+    // ======================================
+    // CHILD OBJECTS: FOUR TEACUPS
+    // ======================================
 
-    for (var c = 0; c < T4_SPOTS.length; ++c) {
-        var spot = T4_SPOTS[c];
-        var cupMatrix = mat4.clone(teacupMatrix);
-        mat4.translate(cupMatrix, cupMatrix, [spot.x, 0.36, spot.z]);
-        mat4.rotateY(cupMatrix, cupMatrix, spot.angle * T4_DEG + t4CupMove);
+    for (var i = 0; i < TEACUP_POSITIONS.length; i++) {
+        var spot = TEACUP_POSITIONS[i];
+
+        // Each cup inherits the platform rotation
+        var cupMatrix = mat4.clone(platformMatrix);
+
+        mat4.translate(
+            cupMatrix,
+            cupMatrix,
+            [spot.x, 0.36, spot.z]
+        );
+
+        mat4.rotateY(
+            cupMatrix,
+            cupMatrix,
+            spot.angle * DEGREE + cupRotation
+        );
 
         // Saucer
-        m = mat4.clone(cupMatrix);
-        mat4.translate(m, m, [0, 0.03, 0]);
-        mat4.scale(m, m, [0.48, 0.03, 0.48]);
-        t4DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+        drawPart(gl, programInfo, childBuffers, cupMatrix,
+            [0, 0.03, 0], [0.48, 0.03, 0.48], projectionMatrix);
 
         // Cup body
-        m = mat4.clone(cupMatrix);
-        mat4.translate(m, m, [0, 0.3, 0]);
-        mat4.scale(m, m, [0.33, 0.27, 0.33]);
-        t4DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+        drawPart(gl, programInfo, childBuffers, cupMatrix,
+            [0, 0.3, 0], [0.33, 0.27, 0.33], projectionMatrix);
 
-        // Handle on the side
-        m = mat4.clone(cupMatrix);
-        mat4.translate(m, m, [0.38, 0.32, 0]);
-        mat4.scale(m, m, [0.11, 0.13, 0.06]);
-        t4DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+        // Handle
+        drawPart(gl, programInfo, childBuffers, cupMatrix,
+            [0.38, 0.32, 0], [0.11, 0.13, 0.06], projectionMatrix);
 
         // Lid / rim
-        m = mat4.clone(cupMatrix);
-        mat4.translate(m, m, [0, 0.58, 0]);
-        mat4.scale(m, m, [0.36, 0.04, 0.36]);
-        t4DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+        drawPart(gl, programInfo, childBuffers, cupMatrix,
+            [0, 0.58, 0], [0.36, 0.04, 0.36], projectionMatrix);
     }
 }
