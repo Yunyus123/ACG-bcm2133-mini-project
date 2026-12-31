@@ -149,50 +149,54 @@ function t4DrawBox(gl, programInfo, buffers, matrix, projectionMatrix) {
 }
 
 function drawTeacups(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, cubePositions) {
-    // World placement: mouse-drag rotation + position on the plate
-    var baseMatrix = mat4.create();
-    mat4.rotateX(baseMatrix, baseMatrix, rotateX);
-    mat4.rotateY(baseMatrix, baseMatrix, rotateY);
-    mat4.rotateZ(baseMatrix, baseMatrix, rotateZ);
-    mat4.translate(baseMatrix, baseMatrix, [T4_X, T4_Y, T4_Z]);
-    mat4.rotateY(baseMatrix, baseMatrix, t4TurnMove);
+    // Fixed world placement. The lower deck and entrance steps remain stationary.
+    var modelViewMatrix = mat4.create();
+    mat4.rotateX(modelViewMatrix, modelViewMatrix, rotateX);
+    mat4.rotateY(modelViewMatrix, modelViewMatrix, rotateY);
+    mat4.rotateZ(modelViewMatrix, modelViewMatrix, rotateZ);
+    mat4.translate(modelViewMatrix, modelViewMatrix, [T4_X, T4_Y, T4_Z]);
+
+    // The upper turntable, centre column and cups rotate as one parent assembly.
+    // Clone the root matrix, just like the lecturer clones modelViewMatrix for a child.
+    var teacupMatrix = mat4.clone(modelViewMatrix);
+    mat4.rotateY(teacupMatrix, teacupMatrix, t4TurnMove);
 
     var parentKey = (t4ParentTeal ? "teal" : "orange") + "|" + t4ParentAlpha;
     var parentBuffers = t4GetBuffers(gl, cubePositions, "parent", parentKey, t4ParentColors());
     var m;
 
     // ---------------- PARENT 4: spinning turntable ----------------
-    // Lower platform
-    m = mat4.clone(baseMatrix);
+    // FIXED platform: stays still while the upper turntable rotates above it.
+    m = mat4.clone(modelViewMatrix);
     mat4.translate(m, m, [0, 0.1, 0]);
     mat4.scale(m, m, [3.0, 0.1, 3.0]);
     t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
 
-    // Upper platform
-    m = mat4.clone(baseMatrix);
-    mat4.translate(m, m, [0, 0.25, 0]);
+    // MOVING platform: this upper deck rotates independently above the fixed deck.
+    m = mat4.clone(teacupMatrix);
+    mat4.translate(m, m, [0, 0.30, 0]);
     mat4.scale(m, m, [2.6, 0.06, 2.6]);
     t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
 
     // Centre column
-    m = mat4.clone(baseMatrix);
+    m = mat4.clone(teacupMatrix);
     mat4.translate(m, m, [0, 1.05, 0]);
     mat4.scale(m, m, [0.28, 0.75, 0.28]);
     t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
 
     // Column cap
-    m = mat4.clone(baseMatrix);
+    m = mat4.clone(teacupMatrix);
     mat4.translate(m, m, [0, 1.86, 0]);
     mat4.scale(m, m, [0.55, 0.12, 0.55]);
     t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
 
     // Entrances steps at the front of the platform
-    m = mat4.clone(baseMatrix);
+    m = mat4.clone(modelViewMatrix);
     mat4.translate(m, m, [0, 0.13, 3.35]);
     mat4.scale(m, m, [0.8, 0.13, 0.2]);
     t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
 
-    m = mat4.clone(baseMatrix);
+    m = mat4.clone(modelViewMatrix);
     mat4.translate(m, m, [0, 0.06, 3.68]);
     mat4.scale(m, m, [0.9, 0.06, 0.16]);
     t4DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
@@ -203,8 +207,8 @@ function drawTeacups(gl, programInfo, projectionMatrix, rotateX, rotateY, rotate
 
     for (var c = 0; c < T4_SPOTS.length; ++c) {
         var spot = T4_SPOTS[c];
-        var cupMatrix = mat4.clone(baseMatrix);
-        mat4.translate(cupMatrix, cupMatrix, [spot.x, 0.31, spot.z]);
+        var cupMatrix = mat4.clone(teacupMatrix);
+        mat4.translate(cupMatrix, cupMatrix, [spot.x, 0.36, spot.z]);
         mat4.rotateY(cupMatrix, cupMatrix, spot.angle * T4_DEG + t4CupMove);
 
         // Saucer
