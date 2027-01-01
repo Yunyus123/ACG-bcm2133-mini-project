@@ -1,248 +1,250 @@
 // ########################################### //
-// rides/ship.js
-// Ride 3: Pirate ship
+// rides/boat.js
+// Swinging pirate boat
 //
-// Parent 3 : gantry + swinging ship                                 -> 9 cubes
-//            (2 legs, 1 crossbar, 2 hanger braces, hull, bow, stern, mast)
-//            -> the ship swings like a pendulum around the crossbar pivot
-// Child 3  : flag assembly on top of the mast                      -> 4 cubes
-//            (flag cloth, flag tip, cap, pennant)
-//            -> inherits the ship swing and spins around the mast
-// Total    : 13 cubes (matches the group plan)
+// Static parts : platform, top beam, 2 A-frames (never swing)           ->  8 cubes
+// Parent 2     : swing arms, hull, rails, seats, mast, sail             -> 17 cubes
+//                -> swings like a pendulum around the top beam (Z axis)
+// Child 2      : flag (cloth + tip)                                     ->  2 cubes
+//                -> inherits the swing, then waves around the mast (Y axis)
+// Total        : 27 cubes
 // ########################################### //
 
-var S3_DEG = Math.PI / 180;
+// Control numbering for this page:
+//   Project.html keeps the boat as Parent 2 / Child 2
+//   funfair.html can set BOAT_SLOT before loading this file to change the number
+var P2_SLOT = (typeof BOAT_SLOT !== "undefined") ? BOAT_SLOT : 2;
 
-// World position on the funfair base plate (left side)
-var S3_X = 6.0, S3_Y = 0.2, S3_Z = -6.0;
+// World position of the boat on the base plate (front-left corner) and its size
+var P2_X = -6.0, P2_Y = 2.375, P2_Z = 6.0;
+var P2_SCALE = 0.7;          // P2_Y = 0.1 + 3.25 * P2_SCALE keeps the platform on the plate
 
-// Dimensions (local, measured from the ground point under the gantry)
-var S3_LEG_X = 3.5;     // legs stand this far left / right
-var S3_PIVOT_Y = 5.0;   // crossbar height = swing pivot
-var S3_SWING_MAX = 0.55; // maximum swing angle in radians (~31 deg)
+var P2_PIVOT_Y = 2.6;        // height of the top beam (swing pivot)
+var P2_GROUND_Y = -3.05;     // top of the platform
+var P2_SWING_MAX = 0.9;      // swing limit in radians (about 52 degrees)
 
-function s3FaceColors(r, g, b, a) {
+// Build a 6-face RGBA color array for one cube (same format as Project.html)
+function p2FaceColors(rgb, a) {
     var c = [];
-    for (var i = 0; i < 6; ++i) { c.push([r, g, b, a]); }
+    for (var i = 0; i < 6; ++i) { c.push([rgb[0], rgb[1], rgb[2], a]); }
     return c;
 }
 
 // ########################################### //
-// PARENT 3 (swinging ship) TRANSFORMATION & COLOR functions
+// PARENT 2 (boat) TRANSFORMATION & COLOR functions
 // ########################################### //
 
-var s3ShipBool = true, s3ShipMove = 0, s3ShipSpeed = 1;
-var s3Timer = setInterval(function(){ animateShipMoveLoop() }, 10);
+var p2SwingBool = true, p2SwingMove = 0, p2SwingSpeed = 1;
+var p2Timer = setInterval(function(){ animateBoatSwingLoop() }, 10);
 
-function stopParent3() {
-    if (s3ShipBool == true) { s3ShipBool = false; }
-    else { s3ShipBool = true; }
-
-    if (s3ShipBool == true) {
-        s3Timer = setInterval(function(){ animateShipMoveLoop() }, 10);
-        document.getElementById("stopParent3").value = "Stop Parent 3";
+function p2StopParent() {
+    p2SwingBool = !p2SwingBool;
+    if (p2SwingBool) {
+        p2Timer = setInterval(function(){ animateBoatSwingLoop() }, 10);
+        document.getElementById("stopParent" + P2_SLOT).value = "Stop Parent " + P2_SLOT;
     } else {
-        clearInterval(s3Timer);
-        document.getElementById("stopParent3").value = "Start Parent 3";
+        clearInterval(p2Timer);
+        document.getElementById("stopParent" + P2_SLOT).value = "Start Parent " + P2_SLOT;
     }
 }
 
-function animateShipMoveLoop() {
-    s3ShipMove = s3ShipMove + (s3ShipSpeed * 0.035);
-    if (s3ShipMove > Math.PI * 2) { s3ShipMove = s3ShipMove - (Math.PI * 2); }
+// The phase only moves forward, so stop / start and speed changes never make the boat jump
+function animateBoatSwingLoop() {
+    p2SwingMove = (p2SwingMove + p2SwingSpeed * 0.012) % (Math.PI * 2);
     main();
 }
 
-function speedParent3() {
-    s3ShipSpeed = document.getElementById("speedParent3").value;
-    document.getElementById("sP3Label").innerHTML = s3ShipSpeed;
+function p2SpeedParent() {
+    p2SwingSpeed = Number(document.getElementById("speedParent" + P2_SLOT).value);
+    document.getElementById("sP" + P2_SLOT + "Label").innerHTML = p2SwingSpeed;
 }
 
-var s3ParentBrown = true, s3ParentAlpha = 1.0;
+var p2ParentOriginal = true, p2ParentAlpha = 1.0;
 
-function s3ParentColors() { // wood brown <-> teal, with alpha from the slider
-    var rgb = s3ParentBrown ? [0.62, 0.36, 0.12] : [0.05, 0.55, 0.55];
-    return s3FaceColors(rgb[0], rgb[1], rgb[2], s3ParentAlpha);
+function p2ColorParent() { // brown/red boat <-> blue boat, alpha is kept
+    p2ParentOriginal = !p2ParentOriginal;
+    main();
 }
 
-function colorParent3() {
-    s3ParentBrown = !s3ParentBrown;
-    alphaParent3();
-}
-
-function alphaParent3() {
-    s3ParentAlpha = document.getElementById("alphaParent3").value / 10;
-    document.getElementById("aP3Label").innerHTML = parseFloat(s3ParentAlpha).toFixed(1);
+function p2AlphaParent() {
+    p2ParentAlpha = document.getElementById("alphaParent" + P2_SLOT).value / 10;
+    document.getElementById("aP" + P2_SLOT + "Label").innerHTML = p2ParentAlpha.toFixed(1);
     main();
 }
 
 // ########################################### //
-// CHILD 3 (flag) TRANSFORMATION & COLOR functions
+// CHILD 2 (flag) TRANSFORMATION & COLOR functions
 // ########################################### //
 
-var s3FlagBool = true, s3FlagMove = 0, s3FlagSpeed = 1;
-var s3Timer2 = setInterval(function(){ animateFlagSpinLoop() }, 10);
+var p2FlagBool = true, p2FlagMove = 0, p2FlagSpeed = 1;
+var p2Timer2 = setInterval(function(){ animateBoatFlagLoop() }, 10);
 
-function stopChild3() {
-    if (s3FlagBool == true) { s3FlagBool = false; }
-    else { s3FlagBool = true; }
-
-    if (s3FlagBool == true) {
-        s3Timer2 = setInterval(function(){ animateFlagSpinLoop() }, 10);
-        document.getElementById("stopChild3").value = "Stop Child 3";
+function p2StopChild() {
+    p2FlagBool = !p2FlagBool;
+    if (p2FlagBool) {
+        p2Timer2 = setInterval(function(){ animateBoatFlagLoop() }, 10);
+        document.getElementById("stopChild" + P2_SLOT).value = "Stop Child " + P2_SLOT;
     } else {
-        clearInterval(s3Timer2);
-        document.getElementById("stopChild3").value = "Start Child 3";
+        clearInterval(p2Timer2);
+        document.getElementById("stopChild" + P2_SLOT).value = "Start Child " + P2_SLOT;
     }
 }
 
-function animateFlagSpinLoop() {
-    s3FlagMove = s3FlagMove + (s3FlagSpeed * 0.06);
-    if (s3FlagMove > Math.PI * 2) { s3FlagMove = s3FlagMove - (Math.PI * 2); }
+function animateBoatFlagLoop() {
+    p2FlagMove = (p2FlagMove + p2FlagSpeed * 0.05) % (Math.PI * 2);
     main();
 }
 
-function speedChild3() {
-    s3FlagSpeed = document.getElementById("speedChild3").value;
-    document.getElementById("sC3Label").innerHTML = s3FlagSpeed;
+function p2SpeedChild() {
+    p2FlagSpeed = Number(document.getElementById("speedChild" + P2_SLOT).value);
+    document.getElementById("sC" + P2_SLOT + "Label").innerHTML = p2FlagSpeed;
 }
 
-var s3FlagBlack = true;
+var p2ChildRed = true;
 
-function s3FlagColors() { // black <-> red
-    var rgb = s3FlagBlack ? [0.03, 0.03, 0.04] : [0.8, 0.02, 0.02];
-    return s3FaceColors(rgb[0], rgb[1], rgb[2], 1.0);
-}
-
-function colorChild3() {
-    s3FlagBlack = !s3FlagBlack;
+function p2ColorChild() { // red flag <-> green flag
+    p2ChildRed = !p2ChildRed;
     main();
 }
 
+// Expose the page-facing control functions under this page's slot number
+window["stopParent" + P2_SLOT] = p2StopParent;
+window["speedParent" + P2_SLOT] = p2SpeedParent;
+window["colorParent" + P2_SLOT] = p2ColorParent;
+window["alphaParent" + P2_SLOT] = p2AlphaParent;
+window["stopChild" + P2_SLOT] = p2StopChild;
+window["speedChild" + P2_SLOT] = p2SpeedChild;
+window["colorChild" + P2_SLOT] = p2ColorChild;
+
 // ########################################### //
-// PIRATE SHIP DRAWING
+// BOAT DRAWING
 // ########################################### //
 
-var s3Buffers = { parent: null, child: null };
+// Cached GPU buffers (one cube per colour) so we do not rebuild them every frame
+var p2Buffers = {};
 
-function s3GetBuffers(gl, cubePositions, slot, key, colors) {
-    var entry = s3Buffers[slot];
+function p2GetBuffers(gl, cubePositions, name, rgb, alpha) {
+    var key = rgb.join(",") + "|" + alpha;
+    var entry = p2Buffers[name];
     if (entry && entry.gl === gl && entry.key === key) {
         return entry.buffers;
     }
-    if (entry && entry.gl === gl) {
+    if (entry && entry.gl === gl) { // colour or alpha changed: free the old buffers
         gl.deleteBuffer(entry.buffers.position);
         gl.deleteBuffer(entry.buffers.normal);
         gl.deleteBuffer(entry.buffers.color);
         gl.deleteBuffer(entry.buffers.indices);
     }
-    var buffers = initBuffers(gl, cubePositions, colors);
-    s3Buffers[slot] = { gl: gl, key: key, buffers: buffers };
+    var buffers = initBuffers(gl, cubePositions, p2FaceColors(rgb, alpha));
+    p2Buffers[name] = { gl: gl, key: key, buffers: buffers };
     return buffers;
 }
 
-function s3DrawBox(gl, programInfo, buffers, matrix, projectionMatrix) {
-    drawScene(gl, programInfo, buffers, matrix, projectionMatrix);
+// Draw one box: move it to "pos", tilt it around Z, then stretch the unit cube
+function p2DrawPart(gl, programInfo, buffers, parentMatrix, pos, angleZ, scl, projectionMatrix) {
+    var m = mat4.clone(parentMatrix);
+    mat4.translate(m, m, pos);
+    mat4.rotateZ(m, m, angleZ);
+    mat4.scale(m, m, scl);
+    drawScene(gl, programInfo, buffers, m, projectionMatrix);
     gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
 }
 
-function drawShip(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, cubePositions) {
-    // World placement: mouse-drag rotation + position on the plate
+function drawBoat(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, cubePositions) {
+    // Base matrix: mouse-drag rotation + boat placement
     var baseMatrix = mat4.create();
     mat4.rotateX(baseMatrix, baseMatrix, rotateX);
     mat4.rotateY(baseMatrix, baseMatrix, rotateY);
     mat4.rotateZ(baseMatrix, baseMatrix, rotateZ);
-    mat4.translate(baseMatrix, baseMatrix, [S3_X, S3_Y, S3_Z]);
+    mat4.translate(baseMatrix, baseMatrix, [P2_X, P2_Y, P2_Z]);
+    mat4.scale(baseMatrix, baseMatrix, [P2_SCALE, P2_SCALE, P2_SCALE]);
 
-    var parentKey = (s3ParentBrown ? "brown" : "teal") + "|" + s3ParentAlpha;
-    var parentBuffers = s3GetBuffers(gl, cubePositions, "parent", parentKey, s3ParentColors());
-    var m;
+    // Colour buffers (the static frame is always solid)
+    var platform = p2GetBuffers(gl, cubePositions, "platform", [0.45, 0.28, 0.12], 1.0);
+    var beam     = p2GetBuffers(gl, cubePositions, "beam",     [0.7, 0.7, 0.7],    1.0);
+    var frame    = p2GetBuffers(gl, cubePositions, "frame",    [0.85, 0.10, 0.10], 1.0);
 
-    // ---------------- PARENT 3: static gantry ----------------
-    // Left and right legs
-    for (var side = -1; side <= 1; side += 2) {
-        m = mat4.clone(baseMatrix);
-        mat4.translate(m, m, [side * S3_LEG_X, S3_PIVOT_Y / 2, 0]);
-        mat4.scale(m, m, [0.16, S3_PIVOT_Y / 2, 0.16]);
-        s3DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
-    }
+    // Parent colours: original set <-> blue set, all using the alpha slider
+    var o = p2ParentOriginal, a = p2ParentAlpha;
+    var hull = p2GetBuffers(gl, cubePositions, "hull", o ? [0.72, 0.45, 0.22] : [0.10, 0.35, 0.85], a);
+    var trim = p2GetBuffers(gl, cubePositions, "trim", o ? [0.95, 0.15, 0.15] : [1.00, 0.55, 0.00], a);
+    var wood = p2GetBuffers(gl, cubePositions, "wood", o ? [0.45, 0.28, 0.12] : [0.05, 0.15, 0.45], a);
+    var arm  = p2GetBuffers(gl, cubePositions, "arm",  o ? [0.70, 0.70, 0.70] : [0.40, 0.80, 0.90], a);
+    var sail = p2GetBuffers(gl, cubePositions, "sail", o ? [0.95, 0.95, 0.95] : [1.00, 0.90, 0.35], a);
 
-    // Top crossbar
-    m = mat4.clone(baseMatrix);
-    mat4.translate(m, m, [0, S3_PIVOT_Y, 0]);
-    mat4.scale(m, m, [S3_LEG_X, 0.16, 0.16]);
-    s3DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
+    // Child colour
+    var flag = p2GetBuffers(gl, cubePositions, "flag", p2ChildRed ? [0.90, 0.05, 0.35] : [0.10, 0.80, 0.20], 1.0);
 
-    // ---------------- PARENT 3: swinging assembly (pivot at crossbar centre) ----------------
-    var swing = Math.sin(s3ShipMove) * S3_SWING_MAX;
+    // ---------------- STATIC PARTS (do not swing) ----------------
 
+    // Platform
+    p2DrawPart(gl, programInfo, platform, baseMatrix, [0, P2_GROUND_Y - 0.1, 0], 0, [3.4, 0.1, 2.5], projectionMatrix);
+
+    // Top beam (the swing axis)
+    p2DrawPart(gl, programInfo, beam, baseMatrix, [0, P2_PIVOT_Y, 0], 0, [0.1, 0.1, 2.15], projectionMatrix);
+
+    // Two A-frames, one at each end of the beam
+    var legSpread = 1.6;
+    var legHeight = P2_PIVOT_Y - P2_GROUND_Y;
+    var legAngle = Math.atan(legSpread / legHeight);
+    var legHalf = Math.sqrt(legSpread * legSpread + legHeight * legHeight) / 2;
+    var legCentreY = (P2_PIVOT_Y + P2_GROUND_Y) / 2;
+
+    [-2.0, 2.0].forEach(function (z) {
+        [-1, 1].forEach(function (side) {
+            p2DrawPart(gl, programInfo, frame, baseMatrix, [side * legSpread / 2, legCentreY, z],
+                       side * legAngle, [0.1, legHalf, 0.1], projectionMatrix);
+        });
+        p2DrawPart(gl, programInfo, frame, baseMatrix, [0, -0.8, z], 0, [0.96, 0.06, 0.06], projectionMatrix);
+    });
+
+    // Parent matrix: move to the beam (pivot), then swing around Z
     var swingMatrix = mat4.clone(baseMatrix);
-    mat4.translate(swingMatrix, swingMatrix, [0, S3_PIVOT_Y, 0]);
-    mat4.rotateZ(swingMatrix, swingMatrix, swing);
+    mat4.translate(swingMatrix, swingMatrix, [0, P2_PIVOT_Y, 0]);
+    mat4.rotateZ(swingMatrix, swingMatrix, P2_SWING_MAX * Math.sin(p2SwingMove));
 
-    // Hanger braces from the pivot bar down to the hull
-    for (var b = -1; b <= 1; b += 2) {
-        m = mat4.clone(swingMatrix);
-        mat4.translate(m, m, [b * 1.3, -0.775, 0]);
-        mat4.scale(m, m, [0.1, 0.775, 0.1]);
-        s3DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
-    }
-
-    // Hull
-    m = mat4.clone(swingMatrix);
-    mat4.translate(m, m, [0, -2.0, 0]);
-    mat4.scale(m, m, [2.1, 0.45, 0.7]);
-    s3DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
-
-    // Bow (right end, tilted up)
-    m = mat4.clone(swingMatrix);
-    mat4.translate(m, m, [2.2, -1.82, 0]);
-    mat4.rotateZ(m, m, 0.3);
-    mat4.scale(m, m, [0.55, 0.35, 0.65]);
-    s3DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
-
-    // Stern (left end, tilted up, a bit taller)
-    m = mat4.clone(swingMatrix);
-    mat4.translate(m, m, [-2.2, -1.82, 0]);
-    mat4.rotateZ(m, m, -0.3);
-    mat4.scale(m, m, [0.5, 0.4, 0.65]);
-    s3DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
-
-    // Mast
-    m = mat4.clone(swingMatrix);
-    mat4.translate(m, m, [0, -0.5, 0]);
-    mat4.scale(m, m, [0.09, 1.05, 0.09]);
-    s3DrawBox(gl, programInfo, parentBuffers, m, projectionMatrix);
-
-    // ---------------- CHILD 3: flag spinning around the mast ----------------
-    var childKey = s3FlagBlack ? "black" : "red";
-    var childBuffers = s3GetBuffers(gl, cubePositions, "child", childKey, s3FlagColors());
-
+    // ---------------- CHILD 2: flag waving around the mast ----------------
+    // Drawn before the parent so it stays visible when the parent is see-through
     var flagMatrix = mat4.clone(swingMatrix);
-    mat4.translate(flagMatrix, flagMatrix, [0, 0.28, 0]);
-    mat4.rotateY(flagMatrix, flagMatrix, s3FlagMove);
+    mat4.translate(flagMatrix, flagMatrix, [0, -1.75, 0]);                 // pivot on the mast
+    mat4.rotateY(flagMatrix, flagMatrix, 0.9 * Math.sin(p2FlagMove));
 
-    // Flag cloth (sticking out to the right of the mast)
-    m = mat4.clone(flagMatrix);
-    mat4.translate(m, m, [0.34, 0.05, 0]);
-    mat4.scale(m, m, [0.36, 0.26, 0.07]);
-    s3DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+    p2DrawPart(gl, programInfo, flag, flagMatrix, [0.36, 0, 0], 0, [0.3, 0.18, 0.025], projectionMatrix);
+    p2DrawPart(gl, programInfo, flag, flagMatrix, [0.82, 0, 0], 0, [0.16, 0.09, 0.025], projectionMatrix);
 
-    // Ragged flag tip
-    m = mat4.clone(flagMatrix);
-    mat4.translate(m, m, [0.68, 0.12, 0]);
-    mat4.scale(m, m, [0.15, 0.15, 0.06]);
-    s3DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+    // ---------------- PARENT 2: everything that swings ----------------
 
-    // Mast cap
-    m = mat4.clone(flagMatrix);
-    mat4.translate(m, m, [0, 0.36, 0]);
-    mat4.scale(m, m, [0.13, 0.13, 0.13]);
-    s3DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+    // Two swing arms, mast
+    [-1, 1].forEach(function (s) {
+        p2DrawPart(gl, programInfo, arm, swingMatrix, [0, -2.0, s * 0.95], 0, [0.06, 2.0, 0.06], projectionMatrix);
+    });
+    p2DrawPart(gl, programInfo, wood, swingMatrix, [0, -2.7, 0], 0, [0.06, 1.1, 0.06], projectionMatrix);
 
-    // Pennant on the other side
-    m = mat4.clone(flagMatrix);
-    mat4.translate(m, m, [-0.28, -0.08, 0]);
-    mat4.scale(m, m, [0.28, 0.17, 0.06]);
-    s3DrawBox(gl, programInfo, childBuffers, m, projectionMatrix);
+    // Seats (4 benches across the ship)
+    [-1.2, -0.4, 0.4, 1.2].forEach(function (x) {
+        p2DrawPart(gl, programInfo, wood, swingMatrix, [x, -3.72, 0], 0, [0.18, 0.08, 0.7], projectionMatrix);
+    });
+
+    // Hull: flat keel + bow and stern curving upward
+    p2DrawPart(gl, programInfo, hull, swingMatrix, [0, -4.0, 0], 0, [1.7, 0.2, 0.85], projectionMatrix);
+
+    [-1, 1].forEach(function (t) {
+        var tilt = t * 0.7;
+        p2DrawPart(gl, programInfo, hull, swingMatrix, [t * 2.05, -3.75, 0], tilt, [0.65, 0.2, 0.85], projectionMatrix);
+
+        // rails on top of the bow / stern, on both sides
+        [-1, 1].forEach(function (s) {
+            p2DrawPart(gl, programInfo, trim, swingMatrix,
+                       [t * 2.05 - 0.22 * Math.sin(tilt), -3.75 + 0.22 * Math.cos(tilt), s * 0.85],
+                       tilt, [0.65, 0.06, 0.05], projectionMatrix);
+        });
+    });
+
+    // Rails along the middle of the hull
+    [-1, 1].forEach(function (s) {
+        p2DrawPart(gl, programInfo, trim, swingMatrix, [0, -3.78, s * 0.85], 0, [1.7, 0.08, 0.05], projectionMatrix);
+    });
+
+    // Sail
+    p2DrawPart(gl, programInfo, sail, swingMatrix, [0, -2.55, 0], 0, [0.6, 0.5, 0.025], projectionMatrix);
 }
