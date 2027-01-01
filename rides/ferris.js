@@ -6,7 +6,7 @@
 // Child 1  : 6 cabins hanging from the rim (hanger + gondola cabin)         -> 12 cubes
 // Total    : 37 cubes (matches the group plan)
 // ########################################### //
-
+ 
 var F1_DEG = Math.PI / 180;
 
 // World position on the funfair base plate
