@@ -16,7 +16,7 @@
 var P2_SLOT = (typeof BOAT_SLOT !== "undefined") ? BOAT_SLOT : 2;
 
 // World position of the boat on the base plate (front-left corner) and its size
-var P2_X = -6.0, P2_Y = 2.375, P2_Z = 6.0;
+var P2_X = 6.0, P2_Y = 2.375, P2_Z = -6.0;
 var P2_SCALE = 0.7;          // P2_Y = 0.1 + 3.25 * P2_SCALE keeps the platform on the plate
 
 var P2_PIVOT_Y = 2.6;        // height of the top beam (swing pivot)
