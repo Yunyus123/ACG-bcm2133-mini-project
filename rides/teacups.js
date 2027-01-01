@@ -1,7 +1,7 @@
 
- // ==========================================
- // TEACUPS RIDE
- // ==========================================
+// ==========================================
+// TEACUPS RIDE
+// ==========================================
 
 var TEACUP_X = -6.0, TEACUP_Y = 0.2, TEACUP_Z = 5.0;
 var TEACUP_RADIUS = 1.8;
@@ -17,7 +17,6 @@ var TEACUP_POSITIONS = [
 // ==========================================
 // COLOURS
 // ==========================================
-
 function createFaceColors(r, g, b, a) {
     var colors = [];
 
@@ -261,7 +260,6 @@ function createOctagon(gl, colors) {
     // Upload the vertex data to WebGL
     function makeBuffer(data) {
         var buffer = gl.createBuffer();
-
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
 
@@ -275,8 +273,8 @@ function createOctagon(gl, colors) {
     };
 
     octagonBuffers.indices = gl.createBuffer();
-
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, octagonBuffers.indices);
+
     gl.bufferData(
         gl.ELEMENT_ARRAY_BUFFER,
         new Uint16Array(indices),
@@ -312,6 +310,7 @@ function updateOctagonColor(gl, colors) {
     }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, octagonBuffers.color);
+
     gl.bufferData(
         gl.ARRAY_BUFFER,
         new Float32Array(colorValues),
@@ -437,16 +436,38 @@ function drawTeacups(gl, programInfo, projectionMatrix,
         drawPart(gl, programInfo, childBuffers, cupMatrix,
             [0, 0.03, 0], [0.48, 0.03, 0.48], projectionMatrix);
 
-        // Cup body
+        // Hollow cup bottom
         drawPart(gl, programInfo, childBuffers, cupMatrix,
-            [0, 0.3, 0], [0.33, 0.27, 0.33], projectionMatrix);
+            [0, 0.11, 0], [0.26, 0.04, 0.26], projectionMatrix);
+
+        // Hollow cup walls (8 sides)
+        for (var j = 0; j < 8; j++) {
+            var wallMatrix = mat4.clone(cupMatrix);
+
+            mat4.rotateY(
+                wallMatrix,
+                wallMatrix,
+                j * Math.PI / 4
+            );
+
+            mat4.translate(
+                wallMatrix,
+                wallMatrix,
+                [0, 0.32, 0.26]
+            );
+
+            mat4.scale(
+                wallMatrix,
+                wallMatrix,
+                [0.13, 0.25, 0.05]
+            );
+
+            drawBox(gl, programInfo, childBuffers,
+                wallMatrix, projectionMatrix);
+        }
 
         // Handle
         drawPart(gl, programInfo, childBuffers, cupMatrix,
             [0.38, 0.32, 0], [0.11, 0.13, 0.06], projectionMatrix);
-
-        // Lid / rim
-        drawPart(gl, programInfo, childBuffers, cupMatrix,
-            [0, 0.58, 0], [0.36, 0.04, 0.36], projectionMatrix);
     }
 }
