@@ -150,7 +150,7 @@ function p2DrawPart(gl, programInfo, buffers, parentMatrix, pos, angleZ, scl, pr
     gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
 }
 
-function drawBoat(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, cubePositions) {
+function drawShip(gl, programInfo, projectionMatrix, rotateX, rotateY, rotateZ, cubePositions) {
     // Base matrix: mouse-drag rotation + boat placement
     var baseMatrix = mat4.create();
     mat4.rotateX(baseMatrix, baseMatrix, rotateX);
