@@ -9,7 +9,7 @@
 //            -> inherit the wheel spin, stay upright and swing like pendulums
 // Total    : 37 cubes (matches the group plan)
 // ########################################### //
-
+ 
 var F1_DEG = Math.PI / 180;
 
 // World position on the funfair base plate
