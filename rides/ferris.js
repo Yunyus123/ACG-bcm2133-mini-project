@@ -1,5 +1,6 @@
 // ########################################### //
 // rides/ferris.js
+// CD25108 MUHAMMAD YUNUS BIN YA"AKOB //
 // Ride 1: Ferris wheel (smart cube-based design)
 //
 // Parent 1 : support legs + spinning wheel (hub, 12 rim segments, 8 spokes) -> 25 cubes
