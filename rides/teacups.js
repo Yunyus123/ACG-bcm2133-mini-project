@@ -12,7 +12,7 @@ var TEACUP_POSITIONS = [
     { x: 1.27, z: -1.27, angle: 45 }
 ];
 
-// COLOURS
+// COLOURSd
 
 function createFaceColors(r, g, b, a) {
     var colors = [];
