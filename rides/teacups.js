@@ -1,7 +1,5 @@
 
-// ==========================================
 // TEACUPS RIDE
-// ==========================================
 
 var TEACUP_X = -6.0, TEACUP_Y = 0.2, TEACUP_Z = 5.0;
 var TEACUP_RADIUS = 1.8;
@@ -14,9 +12,8 @@ var TEACUP_POSITIONS = [
     { x: 1.27, z: -1.27, angle: 45 }
 ];
 
-// ==========================================
 // COLOURS
-// ==========================================
+
 function createFaceColors(r, g, b, a) {
     var colors = [];
 
@@ -27,9 +24,8 @@ function createFaceColors(r, g, b, a) {
     return colors;
 }
 
-// ==========================================
+
 // PARENT ANIMATION AND CONTROLS
-// ==========================================
 
 var platformRotation = 0;
 var platformSpeed = 1;
@@ -90,9 +86,7 @@ function alphaParent4() {
     main();
 }
 
-// ==========================================
 // CHILD ANIMATION AND CONTROLS
-// ==========================================
 
 var cupRotation = 0;
 var cupSpeed = 1;
@@ -142,10 +136,7 @@ function colorChild4() {
     main();
 }
 
-// ==========================================
 // CUBE DRAWING
-// ==========================================
-
 var cubeBuffers = {
     parent: null,
     child: null
@@ -182,6 +173,7 @@ function drawBox(gl, programInfo, buffers, matrix, projectionMatrix) {
 }
 
 // Draw a cube using a parent matrix, position and size
+
 function drawPart(gl, programInfo, buffers, parentMatrix,
     position, size, projectionMatrix) {
 
@@ -193,9 +185,7 @@ function drawPart(gl, programInfo, buffers, parentMatrix,
     drawBox(gl, programInfo, buffers, matrix, projectionMatrix);
 }
 
-// ==========================================
 // OCTAGON PLATFORM
-// ==========================================
 
 var octagonBuffers = null;
 var octagonGL = null;
@@ -335,9 +325,7 @@ function drawOctagon(gl, programInfo, parentMatrix, projectionMatrix) {
     );
 }
 
-// ==========================================
 // MAIN TEACUPS DRAWING FUNCTION
-// ==========================================
 
 function drawTeacups(gl, programInfo, projectionMatrix,
     rotateX, rotateY, rotateZ, cubePositions) {
@@ -384,9 +372,7 @@ function drawTeacups(gl, programInfo, projectionMatrix,
         updateOctagonColor(gl, getPlatformColors());
     }
 
-    // ======================================
     // PARENT OBJECTS
-    // ======================================
 
     // Fixed square platform
     drawPart(gl, programInfo, parentBuffers, modelViewMatrix,
@@ -410,10 +396,9 @@ function drawTeacups(gl, programInfo, projectionMatrix,
     drawPart(gl, programInfo, parentBuffers, modelViewMatrix,
         [0, 0.06, 3.68], [0.9, 0.06, 0.16], projectionMatrix);
 
-    // ======================================
-    // CHILD OBJECTS: FOUR TEACUPS
-    // ======================================
 
+    // CHILD OBJECTS: FOUR TEACUPS
+    
     for (var i = 0; i < TEACUP_POSITIONS.length; i++) {
         var spot = TEACUP_POSITIONS[i];
 
